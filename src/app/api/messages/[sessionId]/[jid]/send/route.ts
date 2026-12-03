@@ -14,7 +14,7 @@ export async function POST(
 
         const { sessionId, jid: rawJid } = await params;
         let jid = decodeURIComponent(rawJid);
-        
+
         // Normalize JID if raw number is passed (e.g. 62812345 or +62812345)
         if (!jid.includes("@")) {
             const clean = jid.replace(/\D/g, "");
@@ -64,9 +64,9 @@ export async function POST(
         console.error("Send message error:", error);
         const errorMsg = error?.message || "Failed to send message";
         const isNotReady = errorMsg.includes("not authenticated") ||
-                           errorMsg.includes("not connected") ||
-                           errorMsg.includes("disconnected") ||
-                           errorMsg.includes("still initializing");
+            errorMsg.includes("not connected") ||
+            errorMsg.includes("disconnected") ||
+            errorMsg.includes("still initializing");
         return NextResponse.json(
             { status: false, message: errorMsg, error: errorMsg },
             { status: isNotReady ? 503 : 500 }

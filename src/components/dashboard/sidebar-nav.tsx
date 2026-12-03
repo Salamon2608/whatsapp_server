@@ -23,7 +23,8 @@ import {
     UserPlus,
     Zap,
     GitFork,
-    Sparkles
+    Sparkles,
+    UserCheck
 } from "lucide-react";
 import { useSidebar } from "./sidebar-context";
 import {
@@ -59,6 +60,7 @@ const navGroups: NavGroup[] = [
         label: "Messaging",
         items: [
             { href: "/dashboard/broadcast", label: "Broadcast", icon: Megaphone },
+            { href: "/dashboard/number-checker", label: "Number Checker", icon: UserCheck },
         ],
     },
     {

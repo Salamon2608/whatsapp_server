@@ -25,6 +25,7 @@ import {
     Zap,
     GitFork,
     Sparkles,
+    UserCheck,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
@@ -48,6 +49,7 @@ const navGroups: NavGroup[] = [
         label: "Messaging",
         items: [
             { href: "/dashboard/broadcast", label: "Broadcast", icon: Megaphone },
+            { href: "/dashboard/number-checker", label: "Number Checker", icon: UserCheck },
         ],
     },
     {
