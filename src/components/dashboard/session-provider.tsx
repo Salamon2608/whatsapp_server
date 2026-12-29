@@ -10,6 +10,8 @@ interface Session {
     sessionId: string;
     name: string;
     status: string;
+    qr?: string | null;
+    user?: { name: string | null; email: string } | null;
 }
 
 interface SessionContextType {
@@ -18,6 +20,7 @@ interface SessionContextType {
     setSessionId: (id: string) => void;
     refreshSessions: () => Promise<void>;
     loading: boolean;
+    error: string | null;
 }
 
 const SessionContext = createContext<SessionContextType | undefined>(undefined);
@@ -26,12 +29,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const [sessions, setSessions] = useState<Session[]>([]);
     const [sessionId, setSessionIdState] = useState<string>("");
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const router = useRouter();
 
     const fetchSessions = async () => {
         try {
             const res = await fetch('/api/sessions');
+            if (!res.ok) throw new Error(`Failed to fetch sessions (${res.status})`);
             if (res.ok) {
+                setError(null);
                 const responseData = await res.json();
                 const data = responseData?.data || [];
                 // Filter connected only? Or showing all but disabled?
@@ -54,6 +60,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             }
         } catch (error) {
             console.error(error);
+            setError("Failed to load sessions. Please retry.");
             toast.error("Failed to fetch sessions");
         } finally {
             setLoading(false);
@@ -104,7 +111,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <SessionContext.Provider value={{ sessions, sessionId, setSessionId, refreshSessions: fetchSessions, loading }}>
+        <SessionContext.Provider value={{ sessions, sessionId, setSessionId, refreshSessions: fetchSessions, loading, error }}>
             {children}
         </SessionContext.Provider>
     );

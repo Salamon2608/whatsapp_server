@@ -39,9 +39,15 @@ export default function ApiDocsPage() {
     const handleLogin = (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Basic auth - compare with env variables or hardcoded (for demo)
-        const validUsername = process.env.NEXT_PUBLIC_SWAGGER_USERNAME || "admin";
-        const validPassword = process.env.NEXT_PUBLIC_SWAGGER_PASSWORD || "admin123";
+        // No default credentials: both env vars must be configured.
+        // NOTE: NEXT_PUBLIC_* values are visible in the client bundle, so
+        // this is only a soft gate; do not reuse a real password here.
+        const validUsername = process.env.NEXT_PUBLIC_SWAGGER_USERNAME;
+        const validPassword = process.env.NEXT_PUBLIC_SWAGGER_PASSWORD;
+        if (!validUsername || !validPassword) {
+            setError("Swagger UI is not configured. Set NEXT_PUBLIC_SWAGGER_USERNAME and NEXT_PUBLIC_SWAGGER_PASSWORD.");
+            return;
+        }
 
         if (username === validUsername && password === validPassword) {
             sessionStorage.setItem("swagger_auth", "true");

@@ -346,6 +346,6 @@ curl -X POST "https://wa.yourdomain.com/api/messages/primary/919092725689/send" 
 
 Developers can test all 85+ endpoints directly in their web browser:
 1. Open **`https://wa.yourdomain.com/swagger`**
-2. Enter the documentation credentials (Default: `admin` / `admin123`)
+2. Enter the documentation credentials configured by your administrator. There are no default credentials.
 3. Click on any endpoint (e.g. `POST /messages/{sessionId}/{jid}/send`)
 4. Click **Try it out**, fill in parameters, and click **Execute** to see real HTTP requests and responses.

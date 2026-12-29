@@ -2,9 +2,9 @@
 
 # WhatsApp AI Gateway — Complete API Reference
 
-Professional WhatsApp Gateway REST API with **81 routes** for complete WhatsApp automation.
+Professional WhatsApp Gateway REST API with **99 routes** for complete WhatsApp automation.
 
-> **Version**: 1.6.1 | **Last Updated**: June 2026
+> **Version**: 1.6.4 | **Last Updated**: December 2026
 
 ## 🔐 Authentication
 
@@ -261,7 +261,7 @@ curl -X POST "https://wa.yourdomain.com/api/messages/primary/919092725689/send" 
 
 You can test all endpoints in your browser without writing code:
 1. Navigate to `/swagger` (e.g., `https://wa.yourdomain.com/swagger`).
-2. Log in with credentials (Default: `admin` / `admin123`).
+2. Log in with the credentials configured by your administrator (`NEXT_PUBLIC_SWAGGER_USERNAME` / `NEXT_PUBLIC_SWAGGER_PASSWORD`). There are no default credentials.
 3. Select an endpoint, click **Try it out**, fill in the parameters, and click **Execute**.
 
 ---

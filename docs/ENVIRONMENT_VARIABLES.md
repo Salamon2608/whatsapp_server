@@ -57,7 +57,7 @@ Interactive OpenAPI / Swagger documentation page settings.
 | :--- | :--- | :--- | :--- |
 | `NEXT_PUBLIC_SWAGGER_ENABLED` | boolean | `true` | Toggle public access to the interactive API documentation at `/docs`. |
 | `NEXT_PUBLIC_SWAGGER_USERNAME` | string | `admin` | Basic auth username required to view the `/docs` page. |
-| `NEXT_PUBLIC_SWAGGER_PASSWORD` | string | `admin123` | Basic auth password. **Wajib diubah di server production!** |
+| `NEXT_PUBLIC_SWAGGER_PASSWORD` | string | *(none — must be set)* | Basic auth password. **Wajib diubah di server production!** |
 
 ---
 
