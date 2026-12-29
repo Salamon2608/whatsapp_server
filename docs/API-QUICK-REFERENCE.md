@@ -2,7 +2,7 @@
 
 Quick reference guide for common API operations in WA-AKG.
 
-> **Version**: 1.6.1 | **Last Updated**: June 2026
+> **Version**: 1.6.4 | **Last Updated**: December 2026
 
 ## Base URL
 
@@ -375,7 +375,7 @@ except Exception as e:
 ---
 
 <div align="center">
-  **Version**: 1.6.1
+  **Version**: 1.6.4
 </div>
 
 For complete documentation, see [API_DOCUMENTATION.md](./API_DOCUMENTATION.md)

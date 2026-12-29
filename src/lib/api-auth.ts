@@ -154,94 +154,41 @@ export async function isSessionOwner(userId: string, userRole: string, sessionId
  * - Others see only their own
  */
 export async function getAccessibleSessions(userId: string, userRole: string) {
+    // Slim select: list/selector/report callers only need identity + status.
+    // Previously this included webhooks, botConfig and _count over
+    // messages/contacts/groups, making every dashboard load pay for
+    // aggregate counts over large tables and shipping unused payload.
+    const select = {
+        id: true,
+        userId: true,
+        name: true,
+        sessionId: true,
+        status: true,
+        qr: true,
+        createdAt: true,
+        updatedAt: true,
+        user: { select: { name: true, email: true } },
+    } as const;
+
     if (isAdmin(userRole)) {
-        return prisma.session.findMany({
-            orderBy: { createdAt: 'desc' },
-            include: {
-                user: {
-                    select: {
-                        name: true,
-                        email: true
-                    }
-                },
-                botConfig: true,
-                webhooks: true,
-                _count: {
-                    select: {
-                        contacts: true,
-                        messages: true,
-                        groups: true,
-                        autoReplies: true,
-                        scheduledMessages: true
-                    }
-                }
-            }
-        });
+        return prisma.session.findMany({ orderBy: { createdAt: 'desc' }, select });
     }
 
-    // Get sessions owned by user + sessions shared with user
     const [ownedSessions, sharedAccess] = await Promise.all([
-        prisma.session.findMany({
-            where: { userId },
-            orderBy: { createdAt: 'desc' },
-            include: {
-                user: {
-                    select: {
-                        name: true,
-                        email: true
-                    }
-                },
-                botConfig: true,
-                webhooks: true,
-                _count: {
-                    select: {
-                        contacts: true,
-                        messages: true,
-                        groups: true,
-                        autoReplies: true,
-                        scheduledMessages: true
-                    }
-                }
-            }
-        }),
-        prisma.sessionAccess.findMany({
-            where: { userId },
-            select: { sessionId: true }
-        })
+        prisma.session.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, select }),
+        prisma.sessionAccess.findMany({ where: { userId }, select: { sessionId: true } })
     ]);
 
     if (sharedAccess.length === 0) return ownedSessions;
-
-    const sharedSessionIds = sharedAccess.map(a => a.sessionId);
     const ownedIds = new Set(ownedSessions.map(s => s.id));
-    const missingIds = sharedSessionIds.filter(id => !ownedIds.has(id));
-
+    const missingIds = sharedAccess.map(a => a.sessionId).filter(id => !ownedIds.has(id));
     if (missingIds.length === 0) return ownedSessions;
 
     const sharedSessions = await prisma.session.findMany({
         where: { id: { in: missingIds } },
         orderBy: { createdAt: 'desc' },
-        include: {
-            user: {
-                select: {
-                    name: true,
-                    email: true
-                }
-            },
-            botConfig: true,
-            webhooks: true,
-            _count: {
-                select: {
-                    contacts: true,
-                    messages: true,
-                    groups: true,
-                    autoReplies: true,
-                    scheduledMessages: true
-                }
-            }
-        }
+        select,
     });
-
     return [...ownedSessions, ...sharedSessions];
 }
 

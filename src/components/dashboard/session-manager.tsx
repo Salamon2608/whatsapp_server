@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Label } from '@/components/ui/label';
 import { Smartphone, Plus, Trash2, Settings, RefreshCw, Power, UserPlus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useSession } from '@/components/dashboard/session-provider';
 import {
     Table,
     TableBody,
@@ -33,7 +34,11 @@ type Session = {
 };
 
 export function SessionManager({ user }: { user: any }) {
-    const [sessions, setSessions] = useState<Session[]>([]);
+    // Reuse SessionProvider's fetch instead of a second /api/sessions call.
+    // Previously this component fetched separately with no loading state,
+    // so it rendered "No sessions found" while the request was in flight
+    // (and silently on error), even when sessions existed.
+    const { sessions, loading: sessionsLoading, error: sessionsError, refreshSessions } = useSession();
     const [newSessionName, setNewSessionName] = useState("");
     const [newSessionId, setNewSessionId] = useState("");
     const [loading, setLoading] = useState(false);
@@ -41,7 +46,6 @@ export function SessionManager({ user }: { user: any }) {
     const router = useRouter();
 
     useEffect(() => {
-        fetchSessions();
 
         // Init Socket
         const socketInstance = io({
@@ -55,15 +59,8 @@ export function SessionManager({ user }: { user: any }) {
 
         socketInstance.on('connection.update', (data: { sessionId: string, status: string, qr: string }) => {
             // Update specific session status if match
-            setSessions(prev => prev.map(s => {
-                if (s.sessionId === data.sessionId) {
-                    return { ...s, status: data.status, qr: data.qr };
-                }
-                return s;
-            }));
-
-            if (data.status === 'CONNECTED') {
-                fetchSessions(); // Refresh purely to get updated state from DB if needed
+            if (data.status === 'CONNECTED' || data.status === 'DISCONNECTED') {
+                refreshSessions();
             }
         });
 
@@ -73,13 +70,6 @@ export function SessionManager({ user }: { user: any }) {
             socketInstance.disconnect();
         };
     }, []);
-
-    const fetchSessions = () => {
-        fetch('/api/sessions').then(res => res.json()).then(responseData => {
-            const data = responseData?.data || [];
-            if (Array.isArray(data)) setSessions(data);
-        });
-    }
 
     const createSession = async () => {
         if (!newSessionName) {
@@ -109,7 +99,7 @@ export function SessionManager({ user }: { user: any }) {
 
             if (!res.ok || !session) throw new Error(responseData.error || responseData.message || "Failed to create");
 
-            setSessions([...sessions, session]);
+            await refreshSessions();
             setNewSessionName("");
             setNewSessionId("");
             toast.success("Session created successfully");
@@ -170,7 +160,16 @@ export function SessionManager({ user }: { user: any }) {
 
             {/* Sessions Table Card */}
             <div>
-                {sessions.length === 0 ? (
+                {sessionsLoading ? (
+                    <div className="text-center py-10 text-muted-foreground bg-muted/20 dark:bg-card/30 rounded-lg border border-border/50">
+                        Loading sessions...
+                    </div>
+                ) : sessionsError ? (
+                    <div className="text-center py-10 text-muted-foreground bg-muted/20 dark:bg-card/30 rounded-lg border border-border/50 space-y-3">
+                        <p>{sessionsError}</p>
+                        <Button variant="outline" size="sm" onClick={() => refreshSessions()}>Retry</Button>
+                    </div>
+                ) : sessions.length === 0 ? (
                     <div className="text-center py-10 text-muted-foreground bg-muted/20 dark:bg-card/30 rounded-lg border border-border/50">
                         No sessions found. Create one above to get started.
                     </div>

@@ -14,9 +14,12 @@ export default async function DashboardLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const session = await auth();
-    // @ts-ignore
-    const systemConfig = await prisma.systemConfig.findUnique({ where: { id: "default" } });
+    // Independent queries: run in parallel instead of sequentially.
+    const [session, systemConfig] = await Promise.all([
+        auth(),
+        // @ts-ignore
+        prisma.systemConfig.findUnique({ where: { id: "default" } }),
+    ]);
     const appName = "WHATSAPP SERVER";
     const registrationEnabled = systemConfig?.enableRegistration ?? true;
 

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { createSwaggerSpec } from "next-swagger-doc";
+import pkg from "../../package.json";
 
 export const getApiDocs = () => {
     const spec = createSwaggerSpec({
@@ -8,11 +9,11 @@ export const getApiDocs = () => {
             openapi: "3.0.0",
             info: {
                 title: "WHATSAPP SERVER API Documentation",
-                version: "1.6.1",
+                version: pkg.version,
                 description: `
 # WhatsApp AI Gateway - Complete API Reference
 
-Professional WhatsApp Gateway with **93 API endpoints** for complete WhatsApp automation.
+Professional WhatsApp Gateway with **99 API routes** for complete WhatsApp automation.
 
 ## 🔐 Authentication
 All endpoints require authentication via:
