@@ -54,24 +54,27 @@ export async function GET(request: NextRequest) {
             ];
         }
 
-        // Stats calculation
-        const [totalMessages, todaysMessages, last30DaysMessages, totalFiltered, rawMessages] = await Promise.all([
+        // Stats calculation (skip the filtered count when no filter is
+        // applied — it equals the total; slim select, session name from map)
+        const hasFilter = Boolean(search || (typeFilter && typeFilter !== "ALL"));
+        const [totalMessages, todaysMessages, last30DaysMessages, filteredCount, rawMessages] = await Promise.all([
             prisma.message.count({ where: { sessionId: { in: sessionDbIds } } }),
             prisma.message.count({ where: { sessionId: { in: sessionDbIds }, timestamp: { gte: startOfToday } } }),
             prisma.message.count({ where: { sessionId: { in: sessionDbIds }, timestamp: { gte: thirtyDaysAgo } } }),
-            prisma.message.count({ where: baseWhere }),
+            hasFilter ? prisma.message.count({ where: baseWhere }) : Promise.resolve(null),
             prisma.message.findMany({
                 where: baseWhere,
                 orderBy: { timestamp: "desc" },
                 skip: (page - 1) * limit,
                 take: limit,
-                include: {
-                    session: {
-                        select: { name: true, sessionId: true }
-                    }
+                select: {
+                    id: true, sessionId: true, remoteJid: true, senderJid: true,
+                    fromMe: true, type: true, content: true, mediaUrl: true,
+                    status: true, timestamp: true, quoteId: true
                 }
             })
         ]);
+        const totalFiltered = filteredCount ?? totalMessages;
 
         const formatPhone = (jid: string | null | undefined): string => {
             if (!jid) return "-";
@@ -103,12 +106,12 @@ export async function GET(request: NextRequest) {
             }
 
             const senderPhone = msg.fromMe
-                ? (msg.session?.name || formatPhone(msg.senderJid))
+                ? (sessionMap.get(msg.sessionId)?.name || formatPhone(msg.senderJid))
                 : formatPhone(msg.senderJid || msg.remoteJid);
 
             const receiverPhone = msg.fromMe
                 ? formatPhone(msg.remoteJid)
-                : (msg.session?.name || "Me");
+                : (sessionMap.get(msg.sessionId)?.name || "Me");
 
             return {
                 id: msg.id,

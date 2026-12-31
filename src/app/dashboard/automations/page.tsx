@@ -157,7 +157,7 @@ export default function AutomationsPage() {
           <div className="grid grid-cols-1 gap-3">
             {automations.map((auto) => {
               const meta = triggerMeta(auto.triggerType)
-              const stepCount = auto.steps?.length || 0
+              const stepCount = auto._count?.steps || 0
               const logCount = auto._count?.logs || 0
 
               return (

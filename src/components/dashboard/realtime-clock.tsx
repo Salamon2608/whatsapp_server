@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import moment from "moment-timezone";
 import { Clock } from "lucide-react";
 
 export function RealtimeClock() {
@@ -25,8 +24,13 @@ export function RealtimeClock() {
     useEffect(() => {
         if (!mounted) return;
 
+        // Intl instead of moment-timezone (~700KB tz data) for one clock
+        const formatter = new Intl.DateTimeFormat("en-GB", {
+            timeZone: timezone, hourCycle: "h23",
+            hour: "2-digit", minute: "2-digit", second: "2-digit",
+        });
         const updateTime = () => {
-            setTime(moment().tz(timezone).format("HH:mm:ss"));
+            setTime(formatter.format(new Date()));
         };
 
         updateTime();

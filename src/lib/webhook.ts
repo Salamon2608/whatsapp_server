@@ -50,15 +50,16 @@ export async function dispatchWebhook(
         }
 
         // Find all active webhooks for this user/session, shared access, and superadmins
-        const accesses = await prisma.sessionAccess.findMany({
-            where: { sessionId: session.id },
-            select: { userId: true }
-        });
-        
-        const superadmins = await prisma.user.findMany({
-            where: { role: 'SUPERADMIN' },
-            select: { id: true }
-        });
+        const [accesses, superadmins] = await Promise.all([
+            prisma.sessionAccess.findMany({
+                where: { sessionId: session.id },
+                select: { userId: true }
+            }),
+            prisma.user.findMany({
+                where: { role: 'SUPERADMIN' },
+                select: { id: true }
+            })
+        ]);
         
         const userIds = [
             session.userId, 
@@ -73,7 +74,8 @@ export async function dispatchWebhook(
                     { sessionId: null, userId: { in: userIds } }, // Global webhooks
                     { sessionId: session.id } // Session-specific webhooks
                 ]
-            }
+            },
+            select: { id: true, url: true, secret: true, events: true }
         });
 
         if (webhooks.length === 0) return;
@@ -232,10 +234,20 @@ async function recordWebhookLog(data: {
         }
     });
 
-    cleanupOldLogs(data.webhookId).catch(err =>
-        logger.error("Webhook", "Failed to cleanup old logs:", err)
-    );
+    // Prune at most every 100th delivery per webhook instead of scanning
+    // all logs on every delivery (daily cron also prunes logs > 7 days)
+    const seen = (logCleanupCounters.get(data.webhookId) || 0) + 1;
+    if (seen >= 100) {
+        logCleanupCounters.delete(data.webhookId);
+        cleanupOldLogs(data.webhookId).catch(err =>
+            logger.error("Webhook", "Failed to cleanup old logs:", err)
+        );
+    } else {
+        logCleanupCounters.set(data.webhookId, seen);
+    }
 }
+
+const logCleanupCounters = new Map<string, number>();
 
 async function cleanupOldLogs(webhookId: string) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -246,16 +258,18 @@ async function cleanupOldLogs(webhookId: string) {
         }
     });
 
-    const logs = await prisma.webhookLog.findMany({
+    // Only fetch rows beyond the 500-log cap, not every log id
+    const excess = await prisma.webhookLog.findMany({
         where: { webhookId },
         orderBy: { createdAt: 'desc' },
+        skip: 500,
+        take: 1000,
         select: { id: true }
     });
 
-    if (logs.length > 500) {
-        const idsToDelete = logs.slice(500).map(l => l.id);
+    if (excess.length > 0) {
         await prisma.webhookLog.deleteMany({
-            where: { id: { in: idsToDelete } }
+            where: { id: { in: excess.map(l => l.id) } }
         });
     }
 }

@@ -17,11 +17,13 @@ import {
   Lock,
   Sparkles,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { HeroGateway3D } from "@/components/landing/3d/hero-gateway-3d";
-import { AntiBanRadar3D } from "@/components/landing/3d/anti-ban-radar-3d";
-import { Features3DGrid } from "@/components/landing/3d/features-3d-grid";
-import { FlowPreview3D } from "@/components/landing/3d/flow-preview-3d";
-import { TerminalPlayground3D } from "@/components/landing/3d/terminal-playground-3d";
+// Below-fold sections code-split so three.js scenes don't block first paint
+const AntiBanRadar3D = dynamic(() => import("@/components/landing/3d/anti-ban-radar-3d").then(m => m.AntiBanRadar3D));
+const Features3DGrid = dynamic(() => import("@/components/landing/3d/features-3d-grid").then(m => m.Features3DGrid));
+const FlowPreview3D = dynamic(() => import("@/components/landing/3d/flow-preview-3d").then(m => m.FlowPreview3D));
+const TerminalPlayground3D = dynamic(() => import("@/components/landing/3d/terminal-playground-3d").then(m => m.TerminalPlayground3D));
 import { MarqueeTicker } from "@/components/landing/marquee-ticker";
 import { Navbar3D } from "@/components/landing/3d-navbar";
 import { FadeReveal } from "@/components/landing/fade-reveal";

@@ -121,9 +121,11 @@ export default function SessionDetailPage() {
             setUptime(prev => prev + 1);
         }, 1000);
 
-        // Fetch metrics periodically
+        // Fetch metrics periodically (skip while tab is hidden)
         fetchMetrics();
-        const metricsInterval = setInterval(fetchMetrics, 3000);
+        const metricsInterval = setInterval(() => {
+            if (!document.hidden) fetchMetrics();
+        }, 3000);
 
         return () => {
             socketInstance.disconnect();

@@ -129,11 +129,15 @@ export async function POST(
 
                 const progress = Math.round(((sent + failed) / recipients.length) * 100);
 
-                // Update BroadcastLog progress in DB
-                await prisma.broadcastLog.update({
-                    where: { id: broadcastId },
-                    data: { sent, failed }
-                });
+                // Update BroadcastLog progress in DB every 10 recipients
+                // (and on the last one) instead of a write per recipient;
+                // final totals are written when the broadcast completes
+                if ((sent + failed) % 10 === 0 || i === recipients.length - 1) {
+                    await prisma.broadcastLog.update({
+                        where: { id: broadcastId },
+                        data: { sent, failed }
+                    });
+                }
 
                 // Socket real-time
                 if (io) {

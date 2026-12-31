@@ -9,12 +9,14 @@ import {
   BarChart3,
   BookOpen,
 } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { KeywordChatbot } from '@/components/agents/keyword-chatbot'
-import { AiConfigForm } from '@/components/agents/ai-config'
-import { AiPlayground } from '@/components/agents/ai-playground'
-import { AiKnowledge } from '@/components/agents/ai-knowledge'
-import { AiUsage } from '@/components/agents/ai-usage'
+// Non-default tabs code-split; only download when opened
+const AiConfigForm = dynamic(() => import('@/components/agents/ai-config').then(m => m.AiConfigForm))
+const AiPlayground = dynamic(() => import('@/components/agents/ai-playground').then(m => m.AiPlayground))
+const AiKnowledge = dynamic(() => import('@/components/agents/ai-knowledge').then(m => m.AiKnowledge))
+const AiUsage = dynamic(() => import('@/components/agents/ai-usage').then(m => m.AiUsage))
 
 export default function AgentsPage() {
   const [activeTab, setActiveTab] = useState('rules')

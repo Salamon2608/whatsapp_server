@@ -71,33 +71,48 @@ export const usePrismaAuthState = async (sessionId: string): Promise<{ state: Au
             keys: {
                 get: async (type, ids) => {
                     const data: { [key: string]: SignalDataTypeMap[typeof type] } = {};
-                    await Promise.all(ids.map(async id => {
-                        let value = await readData(type, id);
-                        if (type === 'app-state-sync-key' && value) {
-                            value = BufferJSON.reviver(null, value);
+                    if (ids.length === 0) return data;
+                    // One batched query instead of one findUnique per key
+                    try {
+                        const rows = await prisma.authState.findMany({
+                            where: { sessionId, key: { in: ids.map(id => `${type}-${id}`) } },
+                            select: { key: true, value: true }
+                        });
+                        for (const row of rows) {
+                            const id = row.key.slice(type.length + 1);
+                            let value = JSON.parse(JSON.stringify(row.value), BufferJSON.reviver);
+                            if (type === 'app-state-sync-key' && value) {
+                                value = BufferJSON.reviver(null, value);
+                            }
+                            if (value) {
+                                data[id] = value;
+                            }
                         }
-                        if (value) {
-                            data[id] = value;
-                        }
-                    }));
+                    } catch (error) {
+                        logger.error("Auth", 'Error reading auth state:', error);
+                    }
                     return data;
                 },
                 set: async (data) => {
-                     const tasks: Promise<void>[] = [];
+                     const tasks: (() => Promise<void>)[] = [];
                     for (const category in data) {
                         const categoryData = data[category as keyof typeof data];
                         if (!categoryData) continue;
-                        
+
                         for (const id in categoryData) {
                             const value = categoryData[id];
                              if (value) {
-                                tasks.push(writeData(category, id, value));
+                                tasks.push(() => writeData(category, id, value));
                             } else {
-                                tasks.push(removeData(category, id));
+                                tasks.push(() => removeData(category, id));
                             }
                         }
                     }
-                    await Promise.all(tasks);
+                    // Bounded concurrency so Signal key churn can't saturate
+                    // the Prisma connection pool
+                    for (let i = 0; i < tasks.length; i += 10) {
+                        await Promise.all(tasks.slice(i, i + 10).map(task => task()));
+                    }
                 }
             }
         },

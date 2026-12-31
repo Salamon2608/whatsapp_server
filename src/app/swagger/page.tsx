@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import SwaggerUI from "swagger-ui-react";
-import "swagger-ui-react/swagger-ui.css";
+import dynamic from "next/dynamic";
+
+const SwaggerUI = dynamic(() => import("./swagger-ui-client"), { ssr: false });
 
 export default function ApiDocsPage() {
     const [authorized, setAuthorized] = useState(false);
@@ -167,7 +168,7 @@ export default function ApiDocsPage() {
             </div>
 
             <div className="container mx-auto">
-                <SwaggerUI url="/api/docs" />
+                <SwaggerUI />
             </div>
         </div>
     );

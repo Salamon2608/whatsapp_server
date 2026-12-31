@@ -57,10 +57,14 @@ export async function GET(
                 where,
                 ...(isAll ? {} : { skip: (page - 1) * limit, take: limit }),
                 orderBy: { name: 'asc' },
-                include: {
-                    _count: {
-                        select: { messages: true }
-                    }
+                // Slim select: skip the heavy `data` Json blob; message counts
+                // only for paginated lists (limit=all pickers don't use them,
+                // and counting messages per contact is a correlated scan)
+                select: {
+                    id: true, sessionId: true, jid: true, lid: true, name: true,
+                    notify: true, verifiedName: true, remoteJidAlt: true,
+                    profilePic: true, createdAt: true, updatedAt: true,
+                    ...(isAll ? {} : { _count: { select: { messages: true } } })
                 }
             }),
             prisma.contact.count({ where })

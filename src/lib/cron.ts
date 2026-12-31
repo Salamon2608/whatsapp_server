@@ -3,9 +3,15 @@ import cronParser from "cron-parser";
 import { prisma } from "@/lib/prisma";
 import { waManager } from "@/modules/whatsapp/manager";
 import { logger } from "./logger";
+let schedulerRunning = false;
+
 export function initScheduler() {
     // Run every minute
     cron.schedule("* * * * *", async () => {
+        // In-flight guard: a slow tick must not overlap the next one and
+        // re-read the same PENDING rows (duplicate sends)
+        if (schedulerRunning) return;
+        schedulerRunning = true;
         try {
             const now = new Date();
             
@@ -17,8 +23,10 @@ export function initScheduler() {
                         lte: now
                     }
                 },
+                orderBy: { sendAt: "asc" },
+                take: 50,
                 include: {
-                    session: true
+                    session: { select: { sessionId: true } }
                 }
             });
 
@@ -97,6 +105,8 @@ export function initScheduler() {
 
         } catch (error) {
             logger.error("Cron", "Scheduler error:", error);
+        } finally {
+            schedulerRunning = false;
         }
     });
     

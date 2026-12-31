@@ -99,6 +99,8 @@ model Contact {
   messages    Message[]
 
   @@unique([sessionId, jid])
+  @@index([sessionId, lid])
+  @@index([sessionId, remoteJidAlt])
 }
 
 model Message {
@@ -122,8 +124,8 @@ model Message {
   session     Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, keyId])
-  @@index([sessionId, remoteJid])
   @@index([sessionId, remoteJid, timestamp])
+  @@index([sessionId, timestamp])
 }
 
 model Group {
@@ -167,6 +169,8 @@ model AutoReply {
   createdAt   DateTime @default(now())
 
   session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
 }
 
 model Story {
@@ -196,6 +200,9 @@ model ScheduledMessage {
   createdAt   DateTime @default(now())
 
   session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([status, sendAt])
+  @@index([sessionId, status, sendAt])
 }
 
 // Store for Baileys MultiFileAuthState (in DB)
@@ -359,6 +366,8 @@ model Notification {
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 // Shared session access — allows session owners to grant access to other users
@@ -610,7 +619,7 @@ model AiUsage {
   contactJid       String?
   createdAt        DateTime @default(now())
 
-  @@index([userId])
+  @@index([userId, createdAt])
   @@index([sessionId, createdAt])
 }
 

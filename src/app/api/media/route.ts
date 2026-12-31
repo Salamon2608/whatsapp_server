@@ -39,14 +39,18 @@ export async function GET(request: NextRequest) {
         const isSuperAdmin = user.role === "SUPERADMIN";
 
         // Get sessions with owner info
+        const sessionSelect = {
+            id: true, sessionId: true, name: true,
+            user: { select: { id: true, name: true, email: true } }
+        } as const;
         const sessions = isSuperAdmin
             ? await prisma.session.findMany({
-                include: { user: { select: { id: true, name: true, email: true } } },
+                select: sessionSelect,
                 orderBy: { createdAt: "desc" },
             })
             : await prisma.session.findMany({
                 where: { userId: user.id },
-                include: { user: { select: { id: true, name: true, email: true } } },
+                select: sessionSelect,
                 orderBy: { createdAt: "desc" },
             });
 
@@ -76,7 +80,8 @@ export async function GET(request: NextRequest) {
         const keyIds = ownedFiles.filter(f => f.parsed).map(f => f.parsed!.keyId);
         const messages = keyIds.length > 0
             ? await prisma.message.findMany({
-                where: { keyId: { in: keyIds } },
+                // sessionId filter lets MySQL use the [sessionId, keyId] unique index
+                where: { sessionId: { in: sessions.map(s => s.id) }, keyId: { in: keyIds } },
                 select: { keyId: true, remoteJid: true, senderJid: true, pushName: true, fromMe: true, session: { select: { sessionId: true } } },
             })
             : [];

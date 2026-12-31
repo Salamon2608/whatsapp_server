@@ -90,41 +90,22 @@ export async function canAccessSession(userId: string, userRole: string, session
         return true;
     }
 
-    // Check if session belongs to user (ownership)
+    // Single query: owned OR shared-access session, slim select only
+    // (previously up to 3 sequential queries pulling the full row incl. qr/config)
     const session = await prisma.session.findFirst({
         where: {
-            OR: [
-                { id: sessionId, userId },
-                { sessionId: sessionId, userId }
-            ]
-        }
-    });
-
-    if (session) return true;
-
-    // Check if user has shared access
-    const dbSession = await prisma.session.findFirst({
-        where: {
-            OR: [
-                { id: sessionId },
-                { sessionId: sessionId }
-            ]
+            OR: [{ id: sessionId }, { sessionId: sessionId }],
+            AND: {
+                OR: [
+                    { userId },
+                    { sessionAccesses: { some: { userId } } }
+                ]
+            }
         },
         select: { id: true }
     });
 
-    if (!dbSession) return false;
-
-    const sharedAccess = await prisma.sessionAccess.findUnique({
-        where: {
-            sessionId_userId: {
-                sessionId: dbSession.id,
-                userId
-            }
-        }
-    });
-
-    return !!sharedAccess;
+    return !!session;
 }
 
 /**
@@ -142,7 +123,8 @@ export async function isSessionOwner(userId: string, userRole: string, sessionId
                 { id: sessionId, userId },
                 { sessionId: sessionId, userId }
             ]
-        }
+        },
+        select: { id: true }
     });
 
     return !!session;

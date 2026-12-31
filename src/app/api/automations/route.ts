@@ -13,9 +13,9 @@ export async function GET(request: NextRequest) {
 
     const automations = await prisma.automation.findMany({
       where: { userId: user.id },
+      // List view only needs counts; full steps load via /api/automations/[id]
       include: {
-        steps: { orderBy: { position: 'asc' } },
-        _count: { select: { logs: true } },
+        _count: { select: { logs: true, steps: true } },
       },
       orderBy: { createdAt: 'desc' },
     })

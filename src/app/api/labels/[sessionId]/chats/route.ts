@@ -90,28 +90,26 @@ export async function GET(
             orderBy: { createdAt: "desc" }
         });
 
-        // Enrich with contact names if available
-        const enriched = await Promise.all(
-            chatLabels.map(async (cl) => {
-                let contactName: string | undefined;
-                if (dbSession) {
-                    const contact = await prisma.contact.findFirst({
-                        where: {
-                            sessionId: dbSession.id,
-                            jid: cl.chatJid
-                        },
-                        select: { name: true, notify: true }
-                    });
-                    contactName = contact?.name || contact?.notify || undefined;
-                }
-                return {
-                    id: cl.id,
-                    chatJid: cl.chatJid,
-                    labelId: cl.labelId,
-                    contactName
-                };
+        // Enrich with contact names if available (single batch query, not N+1)
+        const contacts = dbSession && chatLabels.length > 0
+            ? await prisma.contact.findMany({
+                where: {
+                    sessionId: dbSession.id,
+                    jid: { in: chatLabels.map(cl => cl.chatJid) }
+                },
+                select: { jid: true, name: true, notify: true }
             })
-        );
+            : [];
+        const contactMap = new Map(contacts.map(c => [c.jid, c]));
+        const enriched = chatLabels.map((cl) => {
+            const contact = contactMap.get(cl.chatJid);
+            return {
+                id: cl.id,
+                chatJid: cl.chatJid,
+                labelId: cl.labelId,
+                contactName: contact?.name || contact?.notify || undefined
+            };
+        });
 
         return NextResponse.json({ status: true, data: enriched });
 

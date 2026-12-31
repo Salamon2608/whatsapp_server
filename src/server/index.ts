@@ -53,8 +53,10 @@ app.prepare().then(() => {
   waManager.setup(io);
   waManager.loadSessions();
 
-  // Start Scheduler
-  import("../modules/whatsapp/scheduler").then(m => m.startScheduler());
+  // Scheduled messages are handled by initScheduler() in lib/cron.ts
+  // (started from the WhatsApp manager). The old modules/whatsapp/scheduler
+  // poller looked up instances by DB cuid instead of the Baileys sessionId,
+  // so it never matched and only added a 30s DB poll + warning logs.
 
   // Cloudflare 520 Fix: increase keep-alive timeout so Node doesn't kill idle connections that Cloudflare expects to reuse
   // See: https://github.com/vercel/next.js/issues/48962
@@ -77,6 +79,7 @@ app.prepare().then(() => {
       try {
         await fetch(MONITOR_URL, {
           method: "POST",
+          signal: AbortSignal.timeout(5000),
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             appUrl: APP_URL,
